@@ -32,6 +32,23 @@ document.addEventListener('DOMContentLoaded',function(){
      '<div class="panel"><h2>Next steps</h2><p style="font-size:14.5px;margin-top:0">Read the <a href="guide-company-setup-steps.html">setup steps</a>, the <a href="guide-costs.html">cost guide</a> and the <a href="guide-corporate-tax.html">corporate tax rules</a>, then ask the zone for a written quote.</p><a class="btn ghost" href="compare.html">Open compare \u2192</a></div>'+
      (same.length?'<div class="panel"><h2>Also in '+E(z.emirate)+'</h2>'+same.map(function(x){return '<a style="display:block;padding:4px 0" href="zone.html?id='+encodeURIComponent(x.id)+'">'+E(x.short)+' <span style="color:var(--muted);font-size:13px">'+E(FZ.priceShort(x)||'')+'</span></a>';}).join('')+'</div>':'')+
     '</aside></div></div>';
+    var pageUrl='https://uaefz.ae/zone.html?id='+encodeURIComponent(z.id);
+    var typ=/offshore/i.test(z.kind)?'Place':'GovernmentOrganization';
+    var addr={};
+    addr['@type']='PostalAddress'; addr.addressRegion=z.emirate; addr.addressCountry='AE';
+    if(z.location) addr.streetAddress=z.location;
+    var ld={}; ld['@context']='https://schema.org'; ld['@type']=typ; ld.name=z.name; ld.url=pageUrl; ld.address=addr;
+    if(z.short&&z.short!==z.name) ld.alternateName=z.short;
+    if(z.website) ld.sameAs=z.website;
+    if(z.focus) ld.description=z.focus;
+    var crumbs={}; crumbs['@context']='https://schema.org'; crumbs['@type']='BreadcrumbList';
+    crumbs.itemListElement=[
+      {'@type':'ListItem',position:1,name:'Home',item:'https://uaefz.ae/'},
+      {'@type':'ListItem',position:2,name:z.emirate,item:'https://uaefz.ae/index.html?emirate='+encodeURIComponent(z.emirate)+'#directory'},
+      {'@type':'ListItem',position:3,name:z.short||z.name,item:pageUrl}
+    ];
+    function addLd(obj){ var sc=document.createElement('script'); sc.type='application/ld+json'; sc.textContent=JSON.stringify(obj); document.head.appendChild(sc); }
+    addLd(ld); addLd(crumbs);
     FZ.bindCompare(root);
   });
 });
