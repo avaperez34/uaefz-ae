@@ -18,10 +18,10 @@ function evaluate(z,c){
   if(z.kind.indexOf('Offshore')===0 && c.visas) return null;
   return {ok:ok,unk:unk};
 }
-function row(z,r){ return '<article class="card"><div class="top"><span class="pill">'+E(z.emirate)+'</span><span>'+E(FZ.priceShort(z)||'Price on request')+'</span></div><h3><a href="zone.html?id='+encodeURIComponent(z.id)+'">'+E(z.short)+'</a><small>'+E(z.name)+'</small></h3>'+
+function row(z,r){ return '<article class="card"><div class="top"><span class="pill">'+E(z.emirate)+'</span><span>'+E(FZ.priceShort(z)||'Price on request')+'</span></div><h3><a href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html">'+E(z.short)+'</a><small>'+E(z.name)+'</small></h3>'+
   (r.ok.length?'<div class="why">'+r.ok.map(function(x){return '<span>'+E(x)+'</span>';}).join('')+'</div>':'')+
   (r.unk.length?'<div class="warnline">Not published: '+E(r.unk.join(', '))+'. Confirm with the zone.</div>':'')+
-  '<p class="focus">'+E(z.price?z.price.text:z.focus)+'</p><div class="foot"><label class="cmp-toggle"><input type="checkbox" data-cmp="'+E(z.id)+'" '+(FZ.compareList().indexOf(z.id)>=0?'checked':'')+'> Compare</label><a class="more" href="zone.html?id='+encodeURIComponent(z.id)+'">Details \u2192</a></div></article>'; }
+  '<p class="focus">'+E(z.price?z.price.text:z.focus)+'</p><div class="foot"><label class="cmp-toggle"><input type="checkbox" data-cmp="'+E(z.id)+'" '+(FZ.compareList().indexOf(z.id)>=0?'checked':'')+'> Compare</label><a class="more" href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html">Details \u2192</a></div></article>'; }
 function run(push){
   var c=q(), good=[], maybe=[], out=0;
   D.zones.forEach(function(z){ var r=evaluate(z,c); if(!r){ out++; return; } (r.unk.length?maybe:good).push([z,r]); });

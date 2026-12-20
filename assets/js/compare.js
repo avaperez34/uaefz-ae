@@ -15,7 +15,7 @@ function render(){
     ['Licence types',function(z){return tags(z.licences);}],['Legal forms',function(z){return tags(z.legal);}],['Office options',function(z){return tags(z.offices);}],['Sectors',function(z){return tags(z.sectors);}],
     ['Setup time',function(z){ return z.setup?E(z.setup):'<span class="np">Not stated</span>'; }],['Location',function(z){ return z.location?E(z.location):'<span class="np">Not stated</span>'; }],
     ['Sources',function(z){ return z.sources.slice(0,3).map(function(s){return '<a href="'+E(s.u)+'" target="_blank" rel="noopener">'+E(s.l)+'</a>';}).join('<br>'); }]];
-  root.innerHTML='<div class="cmp-wrap"><table class="cmp"><thead><tr><th></th>'+zs.map(function(z){return '<th><a href="zone.html?id='+encodeURIComponent(z.id)+'" style="color:#fff">'+E(z.short)+'</a><small>'+E(z.name)+'</small><button class="rm" data-rm="'+E(z.id)+'" aria-label="Remove '+E(z.short)+'">\u2715</button></th>';}).join('')+'</tr></thead><tbody>'+
+  root.innerHTML='<div class="cmp-wrap"><table class="cmp"><thead><tr><th></th>'+zs.map(function(z){return '<th><a href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html" style="color:#fff">'+E(z.short)+'</a><small>'+E(z.name)+'</small><button class="rm" data-rm="'+E(z.id)+'" aria-label="Remove '+E(z.short)+'">\u2715</button></th>';}).join('')+'</tr></thead><tbody>'+
     rows.map(function(r){ return '<tr><th>'+r[0]+'</th>'+zs.map(function(z){return '<td>'+r[1](z)+'</td>';}).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
 }
 document.addEventListener('DOMContentLoaded',function(){

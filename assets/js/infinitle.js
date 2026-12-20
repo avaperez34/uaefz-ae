@@ -146,7 +146,7 @@ function prepare(j){
 }
 function zoneLine(z){ var bits=[z.emirate]; bits.push(z.price&&z.price.aed!=null?(z.price.aed===0?'fees waived':'from AED '+fmtN(z.price.aed)):'price on request');
   if(z.visas&&z.visas.max!=null) bits.push(z.visas.max===0?'no visas':'up to '+z.visas.max+' visas'); return bits.join(' \u00b7 '); }
-function res(z){ return '<a class="inf-res" href="zone.html?id='+encodeURIComponent(z.id)+'"><b>'+esc(z.short===z.name?z.name:z.short+' \u2013 '+z.name)+'</b><span>'+esc(zoneLine(z))+'</span></a>'; }
+function res(z){ return '<a class="inf-res" href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html"><b>'+esc(z.short===z.name?z.name:z.short+' \u2013 '+z.name)+'</b><span>'+esc(zoneLine(z))+'</span></a>'; }
 function intHtml(c){ return c.length? '<div class="inf-int">'+c.map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>' : ''; }
 function kbHtml(k,short){ return '<p><b>'+esc(k.t)+(/[?.!]$/.test(k.t)?'':'.')+'</b> '+esc(k.a)+'</p><a class="inf-all" href="'+esc(k.u)+'">'+(short?'Read more':'Read the full guide')+' &rarr;</a>'; }
 function zoneDetail(z,q){

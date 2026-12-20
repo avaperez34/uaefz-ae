@@ -2,7 +2,7 @@
 window.FZ=(function(){
   'use strict';
   var data=null, loading=null;
-  function load(){ if(data) return Promise.resolve(data); if(!loading) loading=fetch('data/zones.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){ data=j; j.byId={}; j.zones.forEach(function(z){ j.byId[z.id]=z; }); return j; }); return loading; }
+  function load(){ if(data) return Promise.resolve(data); if(!loading) loading=fetch('/data/zones.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){ data=j; j.byId={}; j.zones.forEach(function(z){ j.byId[z.id]=z; }); return j; }); return loading; }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function aed(n){ return 'AED '+Math.round(n).toLocaleString('en-US'); }
   var NS='Not stated by our sources';
@@ -23,11 +23,11 @@ window.FZ=(function(){
     var m=(z.focus||'').match(/^.*?\.(?=\s|$)/), first=m?m[0]:(z.focus||'');
     var lic=(z.licences||[]).slice(0,3);
     return '<article class="card"><div class="top"><span class="pill">'+esc(z.emirate)+'</span><span>'+esc(z.kind)+'</span></div>'+
-      '<h3><a href="zone.html?id='+encodeURIComponent(z.id)+'">'+esc(z.short)+'</a><small>'+esc(z.name)+'</small></h3>'+
+      '<h3><a href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html">'+esc(z.short)+'</a><small>'+esc(z.name)+'</small></h3>'+
       '<p class="focus">'+esc(first)+'</p>'+
       '<div class="facts">'+fact('Starting cost',priceShort(z))+fact('Visas',visaShort(z))+fact('Min. capital',capShort(z))+'</div>'+
       (lic.length?'<div class="tags">'+lic.map(function(t){return '<span class="tag">'+esc(t)+'</span>';}).join('')+'</div>':'')+
-      '<div class="foot"><label class="cmp-toggle"><input type="checkbox" data-cmp="'+esc(z.id)+'" '+(inCmp?'checked':'')+'> Compare</label><a class="more" href="zone.html?id='+encodeURIComponent(z.id)+'">Details \u2192</a></div></article>';
+      '<div class="foot"><label class="cmp-toggle"><input type="checkbox" data-cmp="'+esc(z.id)+'" '+(inCmp?'checked':'')+'> Compare</label><a class="more" href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html">Details \u2192</a></div></article>';
   }
   function bindCompare(root){ root.addEventListener('change',function(e){ var t=e.target; if(t && t.matches && t.matches('[data-cmp]')){ if(!toggleCompare(t.getAttribute('data-cmp'),t.checked)) t.checked=false; } }); }
   function menu(){ var b=document.querySelector('.menu-btn'), n=document.querySelector('.nav'); if(b&&n) b.addEventListener('click',function(){ n.classList.toggle('open'); b.setAttribute('aria-expanded',n.classList.contains('open')); }); updateNavCount(); }
