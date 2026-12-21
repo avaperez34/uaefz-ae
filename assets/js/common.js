@@ -3,7 +3,7 @@ window.FZ=(function(){
   'use strict';
   var data=null, loading=null;
   function load(){ if(data) return Promise.resolve(data); if(!loading) loading=fetch('/data/zones.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){ data=j; j.byId={}; j.zones.forEach(function(z){ j.byId[z.id]=z; }); return j; }); return loading; }
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c];}); }
   function aed(n){ return 'AED '+Math.round(n).toLocaleString('en-US'); }
   var NS='Not stated by our sources';
   function priceShort(z){ if(z.price && z.price.aed!=null) return z.price.aed===0?'Fee waived*':'From '+aed(z.price.aed); return ''; }
@@ -34,7 +34,7 @@ window.FZ=(function(){
   document.addEventListener('DOMContentLoaded', menu);
   return {load:load,esc:esc,aed:aed,NS:NS,priceShort:priceShort,visaShort:visaShort,capShort:capShort,BANDS:BANDS,compareList:compareList,setCompare:setCompare,toggleCompare:toggleCompare,updateNavCount:updateNavCount,card:card,bindCompare:bindCompare};
 })();
-(function(){var s=document.createElement('script');s.src='assets/js/infinitle.js';s.defer=true;document.head.appendChild(s);})();
+(function(){var s=document.createElement('script');s.src='/assets/js/infinitle.js';s.defer=true;document.head.appendChild(s);})();
 /* inf-legal-nav */
 (function(){
   function mount(){
