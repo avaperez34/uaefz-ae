@@ -1744,6 +1744,156 @@ def apply_dataset_licenses(root):
                     f.write(h)
 
 
+
+def finalize_dataset_metadata(root):
+    """Keep Dataset structured data consistent with Google's supported types."""
+    import csv as _csv, html as _html, io as _io, json as _json, os as _os, re as _re
+    from html.parser import HTMLParser as _HTMLParser
+
+    cname = _os.path.join(root, "CNAME")
+    if not _os.path.isfile(cname):
+        return
+    with open(cname, encoding="utf-8") as f:
+        domain = f.read().strip()
+    if domain not in ("middleeastagent.com", "internationalschools.ae", "uaefz.ae"):
+        return
+
+    class _Table(_HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.inside = False
+            self.done = False
+            self.rows = []
+            self.row = None
+            self.cell = None
+            self.links = []
+            self.header = False
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "table" and a.get("id") == "dataset-table" and not self.done:
+                self.inside = True
+            if not self.inside:
+                return
+            if tag == "tr":
+                self.row = []
+            elif tag in ("td", "th") and self.row is not None:
+                self.cell = []
+                self.links = []
+            elif tag == "a" and self.cell is not None and a.get("href", "").startswith(("https://", "http://")):
+                self.links.append(a["href"])
+
+        def handle_endtag(self, tag):
+            if not self.inside:
+                return
+            if tag in ("td", "th") and self.cell is not None:
+                value = _re.sub(r"\s+", " ", "".join(self.cell)).strip()
+                self.row.append((value, list(self.links)))
+                self.cell = None
+            elif tag == "tr" and self.row is not None:
+                self.rows.append(self.row)
+                self.row = None
+            elif tag == "table":
+                self.inside = False
+                self.done = True
+
+        def handle_data(self, data):
+            if self.inside and self.cell is not None:
+                self.cell.append(data)
+
+    distribution = None
+    source = _os.path.join(root, "data.html")
+    if _os.path.isfile(source):
+        with open(source, encoding="utf-8") as f:
+            parser = _Table()
+            parser.feed(f.read())
+            parser.close()
+        if len(parser.rows) > 1:
+            headers = [v for v, _ in parser.rows[0]]
+            out = _io.StringIO(newline="")
+            writer = _csv.writer(out, lineterminator="\n")
+            writer.writerow(headers)
+            for row in parser.rows[1:]:
+                if len(row) != len(headers):
+                    raise SystemExit("BUILD CHECK FAILED: inconsistent dataset table columns")
+                values = []
+                for i, (value, links) in enumerate(row):
+                    if headers[i] == "Sources" and links:
+                        value = " | ".join(links)
+                    values.append(value)
+                writer.writerow(values)
+            content = out.getvalue()
+            if _re.search(r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}", content):
+                raise SystemExit("BUILD CHECK FAILED: email address in dataset download")
+            target = _os.path.join(root, "dataset.csv")
+            with open(target, "w", encoding="utf-8", newline="") as f:
+                f.write(content)
+            distribution = {"@type": "DataDownload", "encodingFormat": "text/csv",
+                            "contentUrl": "https://" + domain + "/dataset.csv"}
+
+    def datasets(obj):
+        if isinstance(obj, dict):
+            kind = obj.get("@type")
+            if kind == "Dataset" or (isinstance(kind, list) and "Dataset" in kind):
+                yield obj
+            for value in list(obj.values()):
+                yield from datasets(value)
+        elif isinstance(obj, list):
+            for value in obj:
+                yield from datasets(value)
+
+    def normalize_place(value):
+        if isinstance(value, list):
+            return [normalize_place(v) for v in value]
+        if isinstance(value, dict) and value.get("@type") not in (None, "Place"):
+            value = dict(value)
+            value["@type"] = "Place"
+        return value
+
+    pattern = _re.compile(r'(<script\b[^>]*\bld\+json[^>]*>)(.*?)(<\/script\s*>)', _re.I | _re.S)
+    for base, dirs, files in _os.walk(root):
+        dirs[:] = [d for d in dirs if d not in (".git", ".github", "node_modules", "notrack")]
+        for name in files:
+            if not name.endswith(".html"):
+                continue
+            path = _os.path.join(base, name)
+            rel = _os.path.relpath(path, root).replace(_os.sep, "/")
+            with open(path, encoding="utf-8") as f:
+                original = f.read()
+            if "Dataset" not in original:
+                continue
+
+            def replace(m):
+                obj = _json.loads(m.group(2))
+                found = list(datasets(obj))
+                if not found:
+                    return m.group(0)
+                before = _json.dumps(obj, ensure_ascii=False)
+                for ds in found:
+                    ds["license"] = "https://creativecommons.org/licenses/by-nc/4.0/"
+                    if not ds.get("creator"):
+                        ds["creator"] = {"@type": "Organization", "name": "Infinitle", "url": "https://infinitle.com"}
+                    if not ds.get("url"):
+                        ds["url"] = "https://" + domain + "/" + rel
+                    if "spatialCoverage" in ds:
+                        ds["spatialCoverage"] = normalize_place(ds["spatialCoverage"])
+                    if distribution and rel in ("data.html", "ar/data.html", "fr/data.html", "tr/data.html", "ckb/data.html"):
+                        ds["distribution"] = dict(distribution)
+                    if not ds.get("name") or not isinstance(ds.get("description"), str) or not 50 <= len(ds["description"]) <= 5000:
+                        raise SystemExit("BUILD CHECK FAILED: invalid Dataset name or description in " + rel)
+                    if _re.search(r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}", _json.dumps(ds, ensure_ascii=False)):
+                        raise SystemExit("BUILD CHECK FAILED: email address in Dataset markup in " + rel)
+                if _json.dumps(obj, ensure_ascii=False) == before:
+                    return m.group(0)
+                encoded = _json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+                return m.group(1) + encoded + m.group(3)
+
+            updated = pattern.sub(replace, original)
+            if updated != original:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(updated)
+
+
 def main():
     domain = detect_domain()
     cfg = SITES[domain]
@@ -2037,6 +2187,8 @@ def main():
         raise SystemExit(f"BUILD CHECK FAILED on {domain}: raw Python dict repr found in {bad_dict[:5]}")
     if bad_stale:
         raise SystemExit(f"BUILD CHECK FAILED on {domain}: stale site-count string found in {bad_stale[:5]}")
+
+    finalize_dataset_metadata(ROOT)
 
     print(f"{domain}: redesigned {count} HTML pages cleanly (EN={en_n}, AR={ar_n}, total={tot_n}; langs: en, ar" + (", " + ", ".join(gen_langs) if gen_langs else "") + ").")
 
