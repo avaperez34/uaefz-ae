@@ -25,6 +25,7 @@ window.FZ=(function(){
     return '<article class="card"><div class="top"><span class="pill">'+esc(z.emirate)+'</span><span>'+esc(z.kind)+'</span></div>'+
       '<h3><a href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html">'+esc(z.short)+'</a><small>'+esc(z.name)+'</small></h3>'+
       '<p class="focus">'+esc(first)+'</p>'+
+      '<div class="entity-link">'+(z.website?'<a href="'+esc(z.website)+'" target="_blank" rel="noopener">Official website ↗</a>':'<span class="np">No verified website</span>')+'</div>'+
       '<div class="facts">'+fact('Starting cost',priceShort(z))+fact('Visas',visaShort(z))+fact('Min. capital',capShort(z))+'</div>'+
       (lic.length?'<div class="tags">'+lic.map(function(t){return '<span class="tag">'+esc(t)+'</span>';}).join('')+'</div>':'')+
       '<div class="foot"><label class="cmp-toggle"><input type="checkbox" data-cmp="'+esc(z.id)+'" '+(inCmp?'checked':'')+'> Compare</label><a class="more" href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'zone/'+encodeURIComponent(z.id)+'.html">Details \u2192</a></div></article>';
